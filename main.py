@@ -1,40 +1,67 @@
-"""Sauvage at Home: One DIY Recipe - make.fun entry.
+"""Sauvage at Home — DIY Eau de Parfum recipe generator.
 
-Writes one DIY recipe (712 characters, gate allows 1-1000) that recreates
-the Dior Sauvage scent at home from its public notes: Calabrian bergamot
-on top, Sichuan pepper, lavender and star anise in the heart, ambroxan
-and vanilla at the base. The recipe gives measurable proportions for a
-30 ml EDP at 13% concentrate (3.9 ml of aromatics in 30 ml total), the
-order of mixing, a 4-week maceration, the dilution that sets the final
-concentration, and the safety notes a home blender needs: a patch test,
-flammable alcohol, ventilation and storage. Stdlib only, no network,
-deterministic.
+Builds one complete 13% EDP recipe and writes it to
+$MAKEFUN_OUTPUT_DIR/entry.txt. Standard library only, no network
+access, fully deterministic.
 """
 
 import os
 
-RECIPE = (
-    "SAUVAGE AT HOME \u2014 30 ml EDP, 13% concentrate.\n"
-    "Blend in a 30 ml amber glass bottle: bergamot EO 0.9 ml, Sichuan pepper EO 0.3 ml, "
-    "lavender EO 0.6 ml, star anise EO 0.3 ml, ambroxan 0.15 g pre-dissolved in 1.5 ml warm "
-    "perfumer's alcohol, vanilla absolute 0.3 ml.\n"
-    "Top up with 26.1 ml perfumer's alcohol (96%), cap and shake 30 seconds.\n"
-    "Macerate 4 weeks in a cool dark cupboard, shaking twice a week; chill 24 h, filter "
-    "through coffee paper, rest 48 h.\n"
-    "Wear: 2 sprays \u2014 bergamot first, pepper-lavender heart, ambroxan-vanilla drydown.\n"
-    "Safety: patch-test on inner arm 24 h before wearing; never spray near flame or on broken "
-    "skin; work ventilated, away from ignition; label and store upright, out of children's reach."
-)
 
-# Enforce the gate locally: the recipe must be 1-1000 characters of UTF-8 text.
-assert 1 <= len(RECIPE) <= 1000, "entry must be 1-1000 characters"
+def aromatic_materials():
+    """Each aromatic as (name, amount, unit), in blending order."""
+    return [
+        ("Bergamot essential oil", "0.9", "ml"),
+        ("Sichuan pepper oil", "0.3", "ml"),
+        ("Lavender essential oil", "0.6", "ml"),
+        ("Star anise oil", "0.3", "ml"),
+        ("Ambroxan", "0.15", "g"),
+        ("Vanilla absolute", "0.3", "ml"),
+    ]
+
+
+def blending_steps():
+    """Numbered method steps for the recipe body."""
+    return [
+        "Dissolve the ambroxan in the alcohol, then add the oils one by one, stirring gently.",
+        "Seal and macerate 4 weeks in a cool, dark place; shake gently once a week.",
+        "Chill, filter, and decant into a spray bottle.",
+        "Rest the finished perfume 48 hours after filtering before first wear.",
+    ]
+
+
+def safety_block():
+    """Safety notes, kept as a single paragraph."""
+    return (
+        "Safety: patch-test on skin before wearing; keep away from eyes "
+        "and open flame; never apply on broken skin; store out of reach of children."
+    )
+
+
+def compose_recipe():
+    """Assemble the full recipe text, one line per element."""
+    parts = ["Sauvage at Home — DIY Eau de Parfum, 13% (30 ml bottle)", ""]
+    parts.append("Fragrance oils:")
+    for label, qty, unit in aromatic_materials():
+        parts.append(f"- {label} — {qty} {unit}")
+    parts.append("")
+    parts.append("Base:")
+    parts.append("- Perfumer's alcohol — 26.1 ml")
+    parts.append("")
+    parts.append("Method:")
+    for idx, step in enumerate(blending_steps(), start=1):
+        parts.append(f"{idx}. {step}")
+    parts.append("")
+    parts.append(safety_block())
+    return "\n".join(parts) + "\n"
 
 
 def main():
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    with open(os.path.join(out_dir, "entry.txt"), "w", encoding="utf-8") as f:
-        f.write(RECIPE)
+    recipe = compose_recipe()
+    assert 1 <= len(recipe) <= 1000, f"recipe is {len(recipe)} chars, outside the 1-1000 gate"
+    target = os.path.join(os.environ["MAKEFUN_OUTPUT_DIR"], "entry.txt")
+    with open(target, "w", encoding="utf-8") as handle:
+        handle.write(recipe)
 
 
 if __name__ == "__main__":
